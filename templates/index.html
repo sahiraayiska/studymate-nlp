@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyMate AI Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">📚</div>
+        <div>
+          <div class="brand-title">StudyMate</div>
+          <div class="brand-sub">AI Assistant</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="chat">Home</button>
+        <button class="nav-item" data-view="chat">Chat AI</button>
+        <button class="nav-item" data-view="dokumen">📄 Dokumen</button>
+        <button class="nav-item" data-view="summary">Ringkasan</button>
+        <button class="nav-item" data-view="quiz">Quiz</button>
+        <button class="nav-item" data-view="about">About</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="pill">Gemma3:1b via Ollama</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Chat AI</h1>
+          <p id="view-subtitle">Tanya materi kuliah apa saja. AI akan menjawab dengan jelas.</p>
+        </div>
+        <div class="actions">
+          <!-- Banner dokumen aktif -->
+          <div id="doc-banner" class="doc-banner" style="display:none;">
+            <span id="doc-banner-name">📄 </span>
+            <button id="btn-remove-doc" class="doc-remove" title="Hapus dokumen">✕</button>
+          </div>
+          <button id="btn-clear" class="ghost">Clear History</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <div id="panel-chat" class="panel active">
+          <div id="chat-box" class="chat-box"></div>
+
+          <div class="composer">
+            <textarea id="user-input" class="input" rows="2" placeholder="Contoh: jelaskan konsep TF-IDF dan bedanya dengan Bag of Words"></textarea>
+            <button id="btn-send" class="primary">Kirim</button>
+          </div>
+        </div>
+
+        <!-- PANEL DOKUMEN (BARU) -->
+        <div id="panel-dokumen" class="panel">
+          <div class="doc-upload-area" id="doc-drop-zone">
+            <div class="doc-upload-icon">📄</div>
+            <div class="doc-upload-title">Upload Dokumen</div>
+            <div class="doc-upload-desc">Seret & lepas file di sini, atau klik tombol di bawah</div>
+            <div class="doc-upload-hint">Format yang didukung: PDF, DOC, DOCX</div>
+            <input type="file" id="doc-file-input" accept=".pdf,.doc,.docx" style="display:none;" />
+            <button class="primary" id="btn-pick-file" style="margin-top:16px;">Pilih File</button>
+          </div>
+
+          <!-- Status upload -->
+          <div id="doc-status" style="display:none;" class="doc-status-card">
+            <div class="doc-status-header">
+              <span id="doc-status-icon">⏳</span>
+              <span id="doc-status-name" class="doc-status-name"></span>
+            </div>
+            <div id="doc-status-msg" class="doc-status-msg"></div>
+          </div>
+
+          <!-- Preview dokumen -->
+          <div id="doc-preview-card" style="display:none;" class="doc-preview-card">
+            <div class="doc-preview-header">
+              <span>📄 <strong id="doc-preview-filename"></strong></span>
+              <span id="doc-preview-chars" class="doc-muted"></span>
+            </div>
+            <div id="doc-preview-truncated" class="doc-truncated-warn" style="display:none;">
+              ⚠️ Dokumen terlalu panjang, hanya 8.000 karakter pertama yang digunakan.
+            </div>
+            <div class="doc-preview-label">Preview teks:</div>
+            <div id="doc-preview-text" class="doc-preview-text"></div>
+            <div class="doc-actions-row">
+              <button class="primary" id="btn-doc-to-summary">📋 Buat Ringkasan</button>
+              <button class="primary" id="btn-doc-to-quiz">🧩 Buat Quiz</button>
+              <button class="primary" id="btn-doc-to-chat">💬 Tanya Dokumen</button>
+              <button class="ghost" id="btn-doc-clear">Hapus Dokumen</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-summary" class="panel">
+          <div class="label">Tempel materi lalu klik Buat Ringkasan</div>
+          <textarea id="summary-input" class="input area" rows="12" placeholder="Tempel teks materi di sini..."></textarea>
+          <button id="btn-summary" class="primary wide">Buat Ringkasan</button>
+          <div id="summary-result" class="result"></div>
+        </div>
+
+        <div id="panel-quiz" class="panel">
+          <div id="quiz-setup">
+            <div class="label">Tempel materi lalu klik Buat Soal</div>
+            <textarea id="quiz-input" class="input area" rows="12" placeholder="Tempel teks materi di sini..."></textarea>
+            <button id="btn-quiz" class="primary wide">Buat Quiz</button>
+            <div id="quiz-result" class="result" style="display:none;"></div>
+          </div>
+
+          <!-- Quiz interaktif -->
+          <div id="quiz-interactive" style="display:none;">
+            <div class="quiz-progress">
+              <div id="quiz-progress-text" class="quiz-progress-text">Soal 1 dari 5</div>
+              <div class="quiz-progress-bar">
+                <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
+              </div>
+            </div>
+
+            <div id="quiz-question-card" class="quiz-question-card">
+              <div id="quiz-question-text" class="quiz-question-text"></div>
+              <div id="quiz-options" class="quiz-options"></div>
+            </div>
+
+            <div class="quiz-nav-row">
+              <button id="btn-quiz-prev" class="ghost" style="display:none;">← Sebelumnya</button>
+              <button id="btn-quiz-next" class="primary" disabled>Selanjutnya →</button>
+              <button id="btn-quiz-finish" class="primary" style="display:none;">Lihat Hasil</button>
+            </div>
+          </div>
+
+          <!-- Hasil akhir quiz -->
+          <div id="quiz-result-screen" style="display:none;">
+            <div class="quiz-score-card">
+              <div class="quiz-score-big"><span id="quiz-score-value">0</span> / <span id="quiz-score-total">0</span></div>
+              <div class="quiz-score-label">Jawaban Benar</div>
+            </div>
+
+            <div id="quiz-review-list" class="quiz-review-list"></div>
+
+            <button id="btn-quiz-restart" class="primary wide">Buat Quiz Baru</button>
+          </div>
+        </div>
+
+        <div id="panel-about" class="panel">
+          <div class="about-card">
+            <h2>About StudyMate</h2>
+            <p>
+              StudyMate AI Assistant membantu mahasiswa belajar dengan LLM lokal melalui Ollama.
+              Workflow-nya menggunakan <b>LangGraph</b> untuk routing intent:
+              <br/>Chat → Summary → Quiz.
+            </p>
+            <p>
+              Tracing disiapkan via <b>LangSmith</b> (aktifkan variabel environment di <code>.env</code>).
+            </p>
+            <p>
+              Fitur <b>Upload Dokumen</b> mendukung file PDF, DOC, dan DOCX.
+              Teks dari dokumen akan dikirim sebagai konteks ke AI sehingga kamu bisa meminta
+              ringkasan, membuat quiz, atau bertanya langsung tentang isi dokumen.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" style="display:none;"></div>
+    </main>
+  </div>
+
+  <div id="loading" class="loading" style="display:none;">
+    <div class="spinner"></div>
+    <div class="loading-text">StudyMate sedang berpikir...</div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
